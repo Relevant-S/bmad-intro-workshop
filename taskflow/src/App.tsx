@@ -29,10 +29,14 @@ function App() {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
   }
 
+  function handleDelete(id: string) {
+    setTasks(prev => prev.filter(t => t.id !== id));
+  }
+
   return (
     <div className="app-container">
       <TaskInput onAdd={handleAdd} />
-      <TaskList tasks={tasks} onToggle={handleToggle} />
+      <TaskList tasks={tasks} onToggle={handleToggle} onDelete={handleDelete} />
     </div>
   );
 }

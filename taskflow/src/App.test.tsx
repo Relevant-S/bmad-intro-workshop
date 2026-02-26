@@ -177,3 +177,78 @@ describe('App — task completion toggle', () => {
     expect(checkboxes[1]).toBeChecked();
   });
 });
+
+describe('App — task deletion', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('removes the task from the list when the delete button is clicked', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'Task to delete' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByText('Task to delete')).toBeInTheDocument();
+    const li = screen.getByRole('listitem');
+    const deleteBtn = screen.getByRole('button', { name: /delete task/i });
+    expect(deleteBtn).toHaveStyle('opacity: 0');
+    fireEvent.mouseEnter(li);
+    expect(deleteBtn).toHaveStyle('opacity: 1');
+    fireEvent.click(deleteBtn);
+    expect(screen.queryByText('Task to delete')).toBeNull();
+    expect(screen.queryByRole('listitem')).toBeNull();
+  });
+
+  it('deleting one task preserves order of remaining tasks', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    ['First', 'Second', 'Third'].forEach((text) => {
+      fireEvent.change(input, { target: { value: text } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    });
+    const items = screen.getAllByRole('listitem');
+    const secondDeleteBtn = screen.getByRole('button', { name: 'Delete task: Second' });
+    expect(secondDeleteBtn).toHaveStyle('opacity: 0');
+    fireEvent.mouseEnter(items[1]); // hover second task
+    expect(secondDeleteBtn).toHaveStyle('opacity: 1');
+    fireEvent.click(secondDeleteBtn);
+    const remaining = screen.getAllByRole('listitem');
+    expect(remaining).toHaveLength(2);
+    expect(remaining[0]).toHaveTextContent('First');
+    expect(remaining[1]).toHaveTextContent('Third');
+  });
+
+  it('shows empty state when the last task is deleted', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'Only task' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const li = screen.getByRole('listitem');
+    const deleteBtn = screen.getByRole('button', { name: /delete task/i });
+    expect(deleteBtn).toHaveStyle('opacity: 0');
+    fireEvent.mouseEnter(li);
+    expect(deleteBtn).toHaveStyle('opacity: 1');
+    fireEvent.click(deleteBtn);
+    expect(screen.queryByRole('listitem')).toBeNull();
+    expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+  });
+
+  it('persists the deletion to localStorage', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    ['Keep me', 'Delete me'].forEach((text) => {
+      fireEvent.change(input, { target: { value: text } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    });
+    const items = screen.getAllByRole('listitem');
+    const deleteBtn = screen.getByRole('button', { name: 'Delete task: Delete me' });
+    expect(deleteBtn).toHaveStyle('opacity: 0');
+    fireEvent.mouseEnter(items[1]);
+    expect(deleteBtn).toHaveStyle('opacity: 1');
+    fireEvent.click(deleteBtn);
+    const stored = JSON.parse(localStorage.getItem('taskflow-tasks')!);
+    expect(stored).toHaveLength(1);
+    expect(stored[0].text).toBe('Keep me');
+  });
+});
