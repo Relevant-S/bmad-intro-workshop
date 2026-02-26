@@ -109,3 +109,71 @@ describe('App — localStorage persistence', () => {
     expect(items).toHaveLength(50);
   });
 });
+
+describe('App — task completion toggle', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('marks a task as completed when its checkbox is clicked', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'Write tests' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const checkbox = screen.getByRole('checkbox');
+    expect(checkbox).not.toBeChecked();
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+  });
+
+  it('toggles a completed task back to open when checkbox is clicked again', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'Write tests' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const checkbox = screen.getByRole('checkbox');
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+  });
+
+  it('persists the completed state to localStorage when a task is toggled', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'Toggled task' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('checkbox'));
+    const stored = localStorage.getItem('taskflow-tasks');
+    const parsed = JSON.parse(stored!);
+    expect(parsed[0].completed).toBe(true);
+  });
+
+  it('restores completed state from localStorage on mount (simulates page refresh)', () => {
+    const tasks = [
+      { id: '1', text: 'Already done', completed: true },
+      { id: '2', text: 'Still open', completed: false },
+    ];
+    localStorage.setItem('taskflow-tasks', JSON.stringify(tasks));
+    render(<App />);
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes[0]).toBeChecked();
+    expect(checkboxes[1]).not.toBeChecked();
+  });
+
+  it('completed task remains in original position after toggle (AC #4)', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    ['First task', 'Second task', 'Third task'].forEach((text) => {
+      fireEvent.change(input, { target: { value: text } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    });
+    const checkboxes = screen.getAllByRole('checkbox');
+    fireEvent.click(checkboxes[1]);
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('First task');
+    expect(items[1]).toHaveTextContent('Second task');
+    expect(items[2]).toHaveTextContent('Third task');
+    expect(checkboxes[1]).toBeChecked();
+  });
+});

@@ -25,10 +25,14 @@ function App() {
     setTasks(prev => [...prev, newTask]);
   }
 
+  function handleToggle(id: string) {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+  }
+
   return (
     <div className="app-container">
       <TaskInput onAdd={handleAdd} />
-      <TaskList tasks={tasks} />
+      <TaskList tasks={tasks} onToggle={handleToggle} />
     </div>
   );
 }
