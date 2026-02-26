@@ -1,2 +1,45 @@
 @import "tailwindcss";
-/* Any global resets or custom properties below */
+
+:root {
+  /* Colors */
+  --color-text: #1a1a1a;
+  --color-text-muted: #888888;
+  --color-bg: #ffffff;
+  --color-border: #e0e0e0;
+  --color-accent: #2563eb;
+
+  /* Typography */
+  --font-family: system-ui, -apple-system, sans-serif;
+  --font-size-input: 16px;
+  --font-size-task: 15px;
+  --font-size-secondary: 13px;
+  --line-height: 1.5;
+  --font-weight-normal: 400;
+
+  /* Spacing (base unit: 8px) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 48px;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  line-height: var(--line-height);
+  font-weight: var(--font-weight-normal);
+}
+
+.app-container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--space-xl);
+}
+
+@media (max-width: 480px) {
+  .app-container {
+    padding: 0 var(--space-md);
+  }
+}
