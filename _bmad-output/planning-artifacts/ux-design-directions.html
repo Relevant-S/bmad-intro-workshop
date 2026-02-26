@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow — UX Design Direction</title>
+<style>
+  /* === Design Tokens === */
+  :root {
+    --color-text: #1a1a1a;
+    --color-text-muted: #888888;
+    --color-bg: #ffffff;
+    --color-border: #e0e0e0;
+    --color-accent: #2563eb;
+    --font-family: system-ui, -apple-system, sans-serif;
+    --font-size-input: 16px;
+    --font-size-task: 15px;
+    --font-size-secondary: 13px;
+    --line-height: 1.5;
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 48px;
+  }
+
+  /* === Showcase Shell === */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font-family);
+    background: #f5f5f5;
+    color: var(--color-text);
+    line-height: var(--line-height);
+  }
+
+  .showcase-header {
+    background: var(--color-text);
+    color: white;
+    padding: var(--space-lg) var(--space-xl);
+    text-align: center;
+  }
+  .showcase-header h1 { font-size: 20px; font-weight: 500; }
+  .showcase-header p { font-size: var(--font-size-secondary); color: #aaa; margin-top: var(--space-xs); }
+
+  .showcase-nav {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    background: #eee;
+    border-bottom: 1px solid var(--color-border);
+    flex-wrap: wrap;
+  }
+  .showcase-nav button {
+    font-family: var(--font-family);
+    font-size: var(--font-size-secondary);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border);
+    background: white;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--color-text);
+  }
+  .showcase-nav button.active {
+    background: var(--color-text);
+    color: white;
+    border-color: var(--color-text);
+  }
+
+  .state-label {
+    text-align: center;
+    padding: var(--space-md);
+    font-size: var(--font-size-secondary);
+    color: var(--color-text-muted);
+    background: #f5f5f5;
+  }
+  .state-label strong { color: var(--color-text); }
+
+  /* === TaskFlow App Mockup === */
+  .mockup-frame {
+    display: none;
+    max-width: 700px;
+    margin: var(--space-lg) auto;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .mockup-frame.active { display: block; }
+
+  .app-container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: var(--space-xl) var(--space-lg);
+  }
+
+  /* Input area */
+  .task-input-area {
+    margin-bottom: var(--space-lg);
+  }
+  .task-input {
+    width: 100%;
+    font-family: var(--font-family);
+    font-size: var(--font-size-input);
+    padding: 12px var(--space-md);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    outline: none;
+    color: var(--color-text);
+    background: var(--color-bg);
+  }
+  .task-input::placeholder {
+    color: var(--color-text-muted);
+  }
+  .task-input.focused {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  }
+
+  /* Task list */
+  .task-list {
+    list-style: none;
+  }
+  .task-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f0;
+    gap: var(--space-sm);
+  }
+  .task-item:last-child {
+    border-bottom: none;
+  }
+
+  /* Checkbox */
+  .task-checkbox {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--color-border);
+    border-radius: 3px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .task-checkbox.checked {
+    background: var(--color-border);
+    border-color: var(--color-border);
+  }
+  .task-checkbox.checked::after {
+    content: "✓";
+    font-size: 12px;
+    color: white;
+  }
+
+  /* Task text */
+  .task-text {
+    font-size: var(--font-size-task);
+    flex: 1;
+    color: var(--color-text);
+  }
+  .task-item.completed .task-text {
+    text-decoration: line-through;
+    color: var(--color-text-muted);
+  }
+  .task-item.completed {
+    opacity: 0.5;
+  }
+
+  /* Delete button */
+  .task-delete {
+    font-size: var(--font-size-secondary);
+    color: var(--color-text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: var(--space-xs);
+    opacity: 0;
+    font-family: var(--font-family);
+  }
+  .task-item:hover .task-delete,
+  .task-item .task-delete.show {
+    opacity: 1;
+  }
+
+  /* Focus state demo */
+  .task-item.keyboard-focused {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .task-item.keyboard-focused .task-delete {
+    opacity: 1;
+  }
+
+  /* Clear completed */
+  .clear-completed {
+    margin-top: var(--space-md);
+    text-align: right;
+  }
+  .clear-completed button {
+    font-family: var(--font-family);
+    font-size: var(--font-size-secondary);
+    color: var(--color-text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: var(--space-xs) 0;
+  }
+  .clear-completed button:hover {
+    color: var(--color-text);
+  }
+
+  /* Empty state helper text */
+  .empty-hint {
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-secondary);
+    padding: var(--space-xl) 0;
+  }
+
+  /* Browser tab mockup */
+  .browser-bar {
+    background: #f0f0f0;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .browser-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .browser-dots span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ddd;
+  }
+  .browser-tab {
+    font-size: 12px;
+    background: white;
+    padding: 4px 12px;
+    border-radius: 4px 4px 0 0;
+    border: 1px solid var(--color-border);
+    border-bottom: 1px solid white;
+    color: var(--color-text);
+  }
+  .browser-tab.pinned {
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  /* Annotation callouts */
+  .annotation {
+    font-size: 11px;
+    color: var(--color-accent);
+    margin-top: var(--space-xs);
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<div class="showcase-header">
+  <h1>TaskFlow — Design Direction</h1>
+  <p>Single direction, multiple states. The visual foundation applied to real content.</p>
+</div>
+
+<div class="showcase-nav">
+  <button class="active" onclick="showState('empty')">Empty State</button>
+  <button onclick="showState('first-task')">First Task</button>
+  <button onclick="showState('active')">Active Day</button>
+  <button onclick="showState('mixed')">Mixed States</button>
+  <button onclick="showState('keyboard')">Keyboard Focus</button>
+  <button onclick="showState('pinned')">Pinned Tab</button>
+</div>
+
+<!-- State 1: Empty / First Visit -->
+<div class="state-label" id="label-empty">
+  <strong>Empty State / First Visit</strong> — The 10-second test. No onboarding. The UI is the onboarding.
+</div>
+<div class="mockup-frame active" id="state-empty">
+  <div class="browser-bar">
+    <div class="browser-dots"><span></span><span></span><span></span></div>
+    <div class="browser-tab">TaskFlow</div>
+  </div>
+  <div class="app-container">
+    <div class="task-input-area">
+      <input type="text" class="task-input focused" placeholder="Add a task..." readonly>
+      <div class="annotation">↑ Auto-focused on page load. Cursor blinking. Zero clicks to start.</div>
+    </div>
+    <ul class="task-list"></ul>
+  </div>
+</div>
+
+<!-- State 2: First Task Added -->
+<div class="state-label" id="label-first-task" style="display:none">
+  <strong>First Task Captured</strong> — Type, Enter, done. Input clears and retains focus for the next one.
+</div>
+<div class="mockup-frame" id="state-first-task">
+  <div class="browser-bar">
+    <div class="browser-dots"><span></span><span></span><span></span></div>
+    <div class="browser-tab">TaskFlow</div>
+  </div>
+  <div class="app-container">
+    <div class="task-input-area">
+      <input type="text" class="task-input focused" placeholder="Add a task..." readonly>
+    </div>
+    <ul class="task-list">
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Update UserProfile and Settings for new API response shape</span>
+        <button class="task-delete">✕</button>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- State 3: Active Day -->
+<div class="state-label" id="label-active" style="display:none">
+  <strong>Active Day — Priya's Morning</strong> — 4 tasks for the day. Clean, scannable, one glance.
+</div>
+<div class="mockup-frame" id="state-active">
+  <div class="browser-bar">
+    <div class="browser-dots"><span></span><span></span><span></span></div>
+    <div class="browser-tab">TaskFlow</div>
+  </div>
+  <div class="app-container">
+    <div class="task-input-area">
+      <input type="text" class="task-input" placeholder="Add a task..." readonly>
+    </div>
+    <ul class="task-list">
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Send revised wireframes to client</span>
+        <button class="task-delete">✕</button>
+      </li>
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Finish onboarding flow mockup</span>
+        <button class="task-delete">✕</button>
+      </li>
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Review competitor checkout patterns</span>
+        <button class="task-delete">✕</button>
+      </li>
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Invoice for February</span>
+        <button class="task-delete">✕</button>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- State 4: Mixed Completed/Open -->
+<div class="state-label" id="label-mixed" style="display:none">
+  <strong>End of Day — Mixed States</strong> — Completed tasks fade. "Clear completed" appears. Morning reset ready.
+</div>
+<div class="mockup-frame" id="state-mixed">
+  <div class="browser-bar">
+    <div class="browser-dots"><span></span><span></span><span></span></div>
+    <div class="browser-tab">TaskFlow</div>
+  </div>
+  <div class="app-container">
+    <div class="task-input-area">
+      <input type="text" class="task-input" placeholder="Add a task..." readonly>
+    </div>
+    <ul class="task-list">
+      <li class="task-item completed">
+        <div class="task-checkbox checked"></div>
+        <span class="task-text">Send revised wireframes to client</span>
+        <button class="task-delete show">✕</button>
+      </li>
+      <li class="task-item completed">
+        <div class="task-checkbox checked"></div>
+        <span class="task-text">Finish onboarding flow mockup</span>
+        <button class="task-delete show">✕</button>
+      </li>
+      <li class="task-item completed">
+        <div class="task-checkbox checked"></div>
+        <span class="task-text">Review competitor checkout patterns</span>
+        <button class="task-delete show">✕</button>
+      </li>
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Invoice for February</span>
+        <button class="task-delete">✕</button>
+      </li>
+    </ul>
+    <div class="clear-completed">
+      <button>Clear completed</button>
+      <div class="annotation">↑ One click — all faded tasks vanish. Morning reset.</div>
+    </div>
+  </div>
+</div>
+
+<!-- State 5: Keyboard Focus -->
+<div class="state-label" id="label-keyboard" style="display:none">
+  <strong>Keyboard Navigation</strong> — Tab through tasks. Focus ring visible. Delete affordance appears on focus.
+</div>
+<div class="mockup-frame" id="state-keyboard">
+  <div class="browser-bar">
+    <div class="browser-dots"><span></span><span></span><span></span></div>
+    <div class="browser-tab">TaskFlow</div>
+  </div>
+  <div class="app-container">
+    <div class="task-input-area">
+      <input type="text" class="task-input" placeholder="Add a task..." readonly>
+    </div>
+    <ul class="task-list">
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Update UserProfile for new API response</span>
+        <button class="task-delete">✕</button>
+      </li>
+      <li class="task-item keyboard-focused">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Fix Settings component data mapping</span>
+        <button class="task-delete show">✕</button>
+      </li>
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Write integration tests for auth flow</span>
+        <button class="task-delete">✕</button>
+      </li>
+    </ul>
+    <div class="annotation" style="text-align:center; margin-top: var(--space-md);">
+      ↑ Blue focus ring (--color-accent) on active task. Enter/Space toggles completion. Tab moves to next.
+    </div>
+  </div>
+</div>
+
+<!-- State 6: Pinned Tab -->
+<div class="state-label" id="label-pinned" style="display:none">
+  <strong>Pinned Tab View</strong> — TaskFlow's daily home. Compact tab, always accessible.
+</div>
+<div class="mockup-frame" id="state-pinned">
+  <div class="browser-bar">
+    <div class="browser-dots"><span></span><span></span><span></span></div>
+    <div class="browser-tab pinned">TF</div>
+    <div class="browser-tab" style="margin-left: 4px;">GitHub — Pull Request #42</div>
+    <div class="browser-tab">localhost:3000</div>
+  </div>
+  <div class="app-container">
+    <div class="task-input-area">
+      <input type="text" class="task-input focused" placeholder="Add a task..." readonly>
+    </div>
+    <ul class="task-list">
+      <li class="task-item completed">
+        <div class="task-checkbox checked"></div>
+        <span class="task-text">Review PR #42 comments</span>
+        <button class="task-delete">✕</button>
+      </li>
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Fix Settings component data mapping</span>
+        <button class="task-delete">✕</button>
+      </li>
+      <li class="task-item">
+        <div class="task-checkbox"></div>
+        <span class="task-text">Update API response types</span>
+        <button class="task-delete">✕</button>
+      </li>
+    </ul>
+    <div class="clear-completed">
+      <button>Clear completed</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showState(stateId) {
+    // Hide all frames and labels
+    document.querySelectorAll('.mockup-frame').forEach(f => f.classList.remove('active'));
+    document.querySelectorAll('.state-label').forEach(l => l.style.display = 'none');
+    document.querySelectorAll('.showcase-nav button').forEach(b => b.classList.remove('active'));
+
+    // Show selected
+    document.getElementById('state-' + stateId).classList.add('active');
+    document.getElementById('label-' + stateId).style.display = 'block';
+
+    // Highlight nav button
+    event.target.classList.add('active');
+  }
+</script>
+
+</body>
+</html>
