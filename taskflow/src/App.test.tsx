@@ -72,9 +72,7 @@ describe('App — localStorage persistence', () => {
   });
 
   it('loads persisted tasks from localStorage on mount', () => {
-    const existingTasks = [
-      { id: '1', text: 'Existing task', completed: false },
-    ];
+    const existingTasks = [{ id: '1', text: 'Existing task', completed: false }];
     localStorage.setItem('taskflow-tasks', JSON.stringify(existingTasks));
     render(<App />);
     expect(screen.getByText('Existing task')).toBeInTheDocument();
@@ -164,7 +162,7 @@ describe('App — task completion toggle', () => {
   it('completed task remains in original position after toggle (AC #4)', () => {
     render(<App />);
     const input = screen.getByRole('textbox');
-    ['First task', 'Second task', 'Third task'].forEach((text) => {
+    ['First task', 'Second task', 'Third task'].forEach(text => {
       fireEvent.change(input, { target: { value: text } });
       fireEvent.keyDown(input, { key: 'Enter' });
     });
@@ -202,7 +200,7 @@ describe('App — task deletion', () => {
   it('deleting one task preserves order of remaining tasks', () => {
     render(<App />);
     const input = screen.getByRole('textbox');
-    ['First', 'Second', 'Third'].forEach((text) => {
+    ['First', 'Second', 'Third'].forEach(text => {
       fireEvent.change(input, { target: { value: text } });
       fireEvent.keyDown(input, { key: 'Enter' });
     });
@@ -237,7 +235,7 @@ describe('App — task deletion', () => {
   it('persists the deletion to localStorage', () => {
     render(<App />);
     const input = screen.getByRole('textbox');
-    ['Keep me', 'Delete me'].forEach((text) => {
+    ['Keep me', 'Delete me'].forEach(text => {
       fireEvent.change(input, { target: { value: text } });
       fireEvent.keyDown(input, { key: 'Enter' });
     });
@@ -250,5 +248,65 @@ describe('App — task deletion', () => {
     const stored = JSON.parse(localStorage.getItem('taskflow-tasks')!);
     expect(stored).toHaveLength(1);
     expect(stored[0].text).toBe('Keep me');
+  });
+});
+
+describe('App — theme toggle', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.classList.remove('dark');
+  });
+
+  it('applies dark class when taskflow-theme is "dark" on load', () => {
+    localStorage.setItem('taskflow-theme', 'dark');
+    render(<App />);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
+  it('does not apply dark class when taskflow-theme is "light" on load', () => {
+    localStorage.setItem('taskflow-theme', 'light');
+    render(<App />);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
+  it('follows system preference when no stored theme', () => {
+    const noop = () => {};
+    const originalMatchMedia = window.matchMedia;
+    try {
+      window.matchMedia = (query: string) =>
+        ({
+          matches: query === '(prefers-color-scheme: dark)',
+          addListener: noop,
+          removeListener: noop,
+          addEventListener: noop,
+          removeEventListener: noop,
+          dispatchEvent: noop,
+          media: query,
+        }) as unknown as MediaQueryList;
+      render(<App />);
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it('switches to dark and persists when toggle is clicked in light mode', () => {
+    localStorage.setItem('taskflow-theme', 'light');
+    render(<App />);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    const toggle = screen.getByRole('button', { name: /toggle dark mode/i });
+    fireEvent.click(toggle);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorage.getItem('taskflow-theme')).toBe('dark');
+  });
+
+  it('switches to light and persists when toggle is clicked in dark mode', () => {
+    localStorage.setItem('taskflow-theme', 'dark');
+    render(<App />);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    const toggle = screen.getByRole('button', { name: /toggle dark mode/i });
+    fireEvent.click(toggle);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorage.getItem('taskflow-theme')).toBe('light');
   });
 });

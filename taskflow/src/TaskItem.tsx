@@ -63,7 +63,7 @@ export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
           border: 'none',
           cursor: 'pointer',
           fontSize: 'var(--font-size-task)',
-          color: 'var(--color-text)',
+          color: 'var(--color-delete)',
           padding: '0 var(--space-sm)',
           lineHeight: 1,
         }}
